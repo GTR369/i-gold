@@ -1,6 +1,27 @@
 # i黄金 · iGold
 
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Android%207.0%2B-3DDC84.svg)](#下载与安装)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF.svg)](#五构建)
+[![Version](https://img.shields.io/badge/version-1.1.1-orange.svg)](CHANGELOG.md)
+
 一个只做一件事的 Android 行情 App：**以秒级刷新显示国际金价（美元/盎司）与人民币金价（元/克）**，并把全球主要黄金相关品种放在同一屏对比。苹果风格、圆润卡片、暖橙奶油配色，打开即看，不需要任何输入。
+
+## 下载与安装
+
+- 安装包在 [Releases](https://github.com/GTR369/i-gold/releases) 页面，下载 `i黄金-1.1.1.apk`（约 5.9 MB），支持 Android 7.0 及以上。
+- 首次安装需在系统设置里允许「安装未知来源应用」。
+- 自己从源码编译出的包与官方包签名不同，不能覆盖安装官方版本；如需替换，先卸载再装。
+
+## 界面
+
+| 浅色 · 元/克 | 深色 · 元/克 | 秒时曲线 |
+| --- | --- | --- |
+| <img src="docs/screenshots/01-home-light.png" width="230"> | <img src="docs/screenshots/02-home-dark.png" width="230"> | <img src="docs/screenshots/03-chart-second.png" width="230"> |
+
+| 美元/盎司 | 设置页 |
+| --- | --- |
+| <img src="docs/screenshots/04-usd-ounce.png" width="230"> | <img src="docs/screenshots/05-settings.png" width="230"> |
 
 - 应用名：**i黄金**
 - 版本：**1.1.1**（versionCode 159）
@@ -72,7 +93,7 @@ gradle --no-daemon assembleRelease   # 产物 app/build/outputs/apk/release/app-
 gradle --no-daemon recordPaparazziDebug   # 生成界面截图 app/src/test/snapshots/images/*.png
 ```
 
-`local.properties` 里至少需要 `sdk.dir=...`；Gradle wrapper 的 jar 未随仓库提供，用本机 `gradle wrapper --gradle-version 8.7` 生成，或直接用系统 Gradle 8.7 执行。
+`local.properties` 里至少需要 `sdk.dir=...`；仓库已包含 `gradlew`、`gradlew.bat` 与 `gradle/wrapper/gradle-wrapper.jar`，检出后直接 `./gradlew assembleRelease` 即可，无需另装 Gradle。
 
 ### 签名配置（不写进仓库）
 
@@ -113,4 +134,11 @@ app/src/main/java/com/igold/app/
 
 - 全部行情来自公开接口，可能延迟或中断；本 App 仅供个人参考，不构成投资建议。
 - 不收集任何个人数据，无账号体系、无统计 SDK，行情与汇率请求里只有品种代码。
+- 行情与汇率数据来自新浪财经等公开接口，**数据版权归各数据提供方所有**；本项目与新浪财经、同花顺、上海黄金交易所、CME Group 等机构无任何关联，未获其授权或背书，请勿将本项目用于商业数据分发。
 - 版本变更明细见 [CHANGELOG.md](CHANGELOG.md)。
+
+## 八、许可
+
+本项目以 [Apache License 2.0](LICENSE) 开源，Copyright © 2026 GTR369。
+
+你可以自由使用、修改、分发，包括商业用途，但需保留版权与许可声明；如修改后分发，请在改动文件中注明。许可同时包含专利授权条款。第三方库遵循各自许可（Kotlin、Jetpack Compose、OkHttp 等）。
