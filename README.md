@@ -107,7 +107,7 @@ app/src/main/java/com/igold/app/
     └── SettingsScreen.kt    设置页、文档浮层、屏幕路由定义
 ```
 
-测试：`HomeScreenshotTest` 用 Paparazzi 在 JVM 上渲染 19 个界面场景（浅/深色、四档图表、三块收纳、文档浮层等），`TradingHoursTest` 打印各时点的交易时段文案。
+测试：`HomeScreenshotTest` 用 Paparazzi 在 JVM 上渲染 20 个界面场景（浅/深色、三档计价单位、四档图表、三块收纳、文档浮层等）；`ChartEdgeCaseTest` 覆盖图表边界数据（空序列、单点、两点、整段全平、含 0 值、180 点实时段）；`TradingHoursTest` 打印各时点的交易时段文案。
 
 ## 七、说明
 
