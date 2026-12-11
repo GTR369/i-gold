@@ -16,8 +16,8 @@ android {
         targetSdk = 34
         // 版本号规则：十二进制，每位 0~11，满 12 向前进 1
         // 1.0.0 (十二进制) = 1*144 + 0*12 + 0 = 144
-        versionCode = 158
-        versionName = "1.1.0"
+        versionCode = 159
+        versionName = "1.1.1"
     }
 
     buildFeatures {

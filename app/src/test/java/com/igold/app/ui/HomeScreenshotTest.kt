@@ -321,6 +321,22 @@ class HomeScreenshotTest {
     }
 
     @Test
+    fun homeUsd() {
+        val snap = snapshot()
+        paparazzi.snapshot {
+            IGoldTheme {
+                HomeScreen(
+                    initial = snap,
+                    initialHistory = allHistory,
+                    previewMode = true,
+                    previewMinute = minutePoints(3814.85),
+                    initialUnitIndex = 0
+                )
+            }
+        }
+    }
+
+    @Test
     fun settings() {
         paparazzi.snapshot {
             IGoldTheme {
