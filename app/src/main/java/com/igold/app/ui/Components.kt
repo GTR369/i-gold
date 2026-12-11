@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.igold.app.data.PriceUnit
 import com.igold.app.data.Quote
 import java.util.Locale
 
@@ -175,12 +176,18 @@ fun Sparkline(
 
 /** 涨跌胶囊 */
 @Composable
-fun ChangeBadge(quote: Quote, modifier: Modifier = Modifier) {
+fun ChangeBadge(
+    quote: Quote,
+    change: Double? = null,
+    unit: PriceUnit = quote.rawUnit,
+    modifier: Modifier = Modifier
+) {
     if (quote.prevClose <= 0.0) {
         Tag(text = "实时", bg = GoldColors.TintMint, fg = GoldColors.Down, modifier = modifier)
         return
     }
-    val up = quote.change >= 0
+    val shownChange = change ?: quote.change
+    val up = shownChange >= 0
     val c = if (up) GoldColors.Up else GoldColors.Down
     Row(
         modifier = modifier
@@ -192,7 +199,8 @@ fun ChangeBadge(quote: Quote, modifier: Modifier = Modifier) {
         Text(if (up) "▲" else "▼", fontSize = 9.sp, color = c, fontWeight = FontWeight.Bold)
         Spacer(Modifier.width(4.dp))
         Text(
-            text = String.format(Locale.US, "%+.2f", quote.change),
+            text = if (unit == PriceUnit.CNY_KG) String.format(Locale.US, "%+,.0f", shownChange)
+                   else String.format(Locale.US, "%+,.2f", shownChange),
             style = numStyle(12, FontWeight.Bold, c)
         )
         Spacer(Modifier.width(5.dp))

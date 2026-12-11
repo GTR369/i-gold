@@ -128,6 +128,11 @@ fun AxisLineChart(
         val values = points.map { it.value }
         var rawMax = values.max()
         var rawMin = values.min()
+        // 先记住真实极值的位置，再决定要不要人为拉开区间
+        val trueMax = rawMax
+        val trueMin = rawMin
+        val maxIndex = values.indexOf(rawMax).coerceAtLeast(0)
+        val minIndex = values.indexOf(rawMin).coerceAtLeast(0)
         if (rawMax - rawMin < 1e-9) {
             rawMax += 0.5
             rawMin -= 0.5
@@ -180,8 +185,6 @@ fun AxisLineChart(
         )
 
         // 高低位参考虚线
-        val maxIndex = values.indexOf(rawMax)
-        val minIndex = values.indexOf(rawMin)
         val stepX = plotW / (points.size - 1).toFloat()
         val extremeDash = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx()), 0f)
         listOf(yOf(rawMax), yOf(rawMin)).forEach { y ->
@@ -248,12 +251,12 @@ fun AxisLineChart(
         // 最高 / 最低标签（在走势带之外的留白里）
         drawExtremeTag(
             paint,
-            "高 ${fmtUnit(rawMax, unit)} · ${points[maxIndex].label}",
+            "高 ${fmtUnit(trueMax, unit)} · ${points[maxIndex].label}",
             stepX * maxIndex, yOf(rawMax), true, plotW, plotH
         )
         drawExtremeTag(
             paint,
-            "低 ${fmtUnit(rawMin, unit)} · ${points[minIndex].label}",
+            "低 ${fmtUnit(trueMin, unit)} · ${points[minIndex].label}",
             stepX * minIndex, yOf(rawMin), false, plotW, plotH
         )
 
@@ -303,6 +306,8 @@ fun AxisCandleChart(
 
         var rawMax = candles.maxOf { it.high }
         var rawMin = candles.minOf { it.low }
+        val trueMax = rawMax
+        val trueMin = rawMin
         if (rawMax - rawMin < 1e-9) {
             rawMax += 0.5
             rawMin -= 0.5
@@ -377,8 +382,8 @@ fun AxisCandleChart(
         }
 
         // 高低位参考虚线与标签
-        val maxIndex = candles.indexOfFirst { it.high == rawMax }
-        val minIndex = candles.indexOfFirst { it.low == rawMin }
+        val maxIndex = candles.indexOfFirst { it.high == rawMax }.coerceAtLeast(0)
+        val minIndex = candles.indexOfFirst { it.low == rawMin }.coerceAtLeast(0)
         val extremeDash = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx()), 0f)
         listOf(yOf(rawMax), yOf(rawMin)).forEach { y ->
             drawLine(
@@ -392,11 +397,11 @@ fun AxisCandleChart(
         val maxDate = shortDate(candles[maxIndex].date)
         val minDate = shortDate(candles[minIndex].date)
         drawExtremeTag(
-            paint, "高 ${fmtUnit(rawMax, unit)} · $maxDate",
+            paint, "高 ${fmtUnit(trueMax, unit)} · $maxDate",
             slot * maxIndex + slot / 2f, yOf(rawMax), true, plotW, plotH
         )
         drawExtremeTag(
-            paint, "低 ${fmtUnit(rawMin, unit)} · $minDate",
+            paint, "低 ${fmtUnit(trueMin, unit)} · $minDate",
             slot * minIndex + slot / 2f, yOf(rawMin), false, plotW, plotH
         )
 

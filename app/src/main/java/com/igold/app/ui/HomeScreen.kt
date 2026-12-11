@@ -668,7 +668,13 @@ private fun HeroCard(
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (quote != null) {
-                ChangeBadge(quote)
+                // 涨跌额必须按当前计价单位换算，否则切到元/克还显示美元差额
+                val changeConv = quote.let { q ->
+                    val p = convert(q.price, q.rawUnit, unit, usdcny)
+                    val pc = convert(q.prevClose, q.rawUnit, unit, usdcny)
+                    if (p != null && pc != null) p - pc else null
+                }
+                ChangeBadge(quote, change = changeConv, unit = unit)
                 Spacer(Modifier.width(7.dp))
                 Text("较昨收", fontSize = 10.sp, color = GoldColors.InkFaint)
                 Spacer(Modifier.width(7.dp))
@@ -759,9 +765,11 @@ private fun HeroCard(
                 ChartRange.SECOND -> "秒级时间轴"
                 ChartRange.MINUTE -> "分时时间轴"
                 else -> "交易日轴"
-            } + if (range == ChartRange.SECOND || range == ChartRange.MINUTE) {
-                "；细点线为今开参考，图内极值为每分钟采样值"
-            } else "",
+            } + when (range) {
+                ChartRange.SECOND -> "；细点线为今开参考，图内极值为秒级采样值"
+                ChartRange.MINUTE -> "；细点线为今开参考，图内极值为每分钟采样值"
+                else -> ""
+            },
             fontSize = 8.5.sp,
             color = GoldColors.InkFaint
         )
