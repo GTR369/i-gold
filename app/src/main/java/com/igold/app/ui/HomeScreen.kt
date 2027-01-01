@@ -66,6 +66,7 @@ import com.igold.app.data.Currency
 import com.igold.app.data.GoldRepository
 import com.igold.app.data.Market
 import com.igold.app.data.MarketSnapshot
+import com.igold.app.data.MarketState
 import com.igold.app.data.PriceUnit
 import com.igold.app.data.Quote
 import com.igold.app.data.TradingHours
@@ -169,7 +170,7 @@ fun HomeScreen(
     val listQuotes = snap?.quotes?.filter { filter == null || it.market == filter } ?: emptyList()
     val marketQuotes = snap?.quotes?.filter { it.market != Market.FX } ?: emptyList()
     val marketCount = marketQuotes.size
-    val openCount = marketQuotes.count { it.hours.isOpen(cal) }
+    val openCount = marketQuotes.count { it.state(cal.timeInMillis) == MarketState.OPEN }
     val hoursSummary = if (snap == null) {
         "各品种今日开盘 / 停盘时间"
     } else {
@@ -620,7 +621,7 @@ private fun HeroCard(
         quote.change >= 0 -> GoldColors.Up
         else -> GoldColors.Down
     }
-    val open = quote?.hours?.isOpen(cal) == true
+    val state = quote?.state(cal.timeInMillis)
 
     SoftCard(radius = 30) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -679,7 +680,7 @@ private fun HeroCard(
                 Text("较昨收", fontSize = 10.sp, color = GoldColors.InkFaint)
                 Spacer(Modifier.width(7.dp))
             }
-            StatusPill(open = open, hasData = quote != null)
+            StatusPill(state = state, hasData = quote != null)
         }
 
         Spacer(Modifier.height(10.dp))
@@ -808,10 +809,11 @@ private fun ChartHint(text: String) {
 }
 
 @Composable
-private fun StatusPill(open: Boolean, hasData: Boolean) {
+private fun StatusPill(state: MarketState?, hasData: Boolean) {
     val color = when {
         !hasData -> GoldColors.InkFaint
-        open -> GoldColors.Down
+        state == MarketState.OPEN -> GoldColors.Down
+        state == MarketState.HOLIDAY -> GoldColors.AmberDeep
         else -> GoldColors.InkFaint
     }
     Row(
@@ -831,8 +833,7 @@ private fun StatusPill(open: Boolean, hasData: Boolean) {
         Text(
             text = when {
                 !hasData -> "等待数据"
-                open -> "交易中"
-                else -> "已停盘"
+                else -> state?.label ?: "已停盘"
             },
             fontSize = 9.5.sp,
             fontWeight = FontWeight.SemiBold,
@@ -869,7 +870,12 @@ private fun TradingHoursCard(cal: Calendar) {
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(8.dp))
-                StatusPill(open = row.second.isOpen(cal), hasData = true)
+                val rowState = when {
+                row.second.isHoliday(cal) -> MarketState.HOLIDAY
+                row.second.isOpen(cal) -> MarketState.OPEN
+                else -> MarketState.CLOSED
+            }
+            StatusPill(state = rowState, hasData = true)
             }
             Spacer(Modifier.height(5.dp))
             Text(
@@ -968,7 +974,7 @@ private fun QuoteCard(
         quote.change >= 0 -> GoldColors.Up
         else -> GoldColors.Down
     }
-    val open = quote.hours.isOpen(cal)
+    val state = quote.state(cal.timeInMillis)
 
     Row(
         modifier = Modifier
@@ -1025,10 +1031,14 @@ private fun QuoteCard(
                 Text(quote.sourceTime.ifBlank { "--:--:--" }, style = numStyle(10, FontWeight.Medium, GoldColors.InkFaint))
                 Spacer(Modifier.width(5.dp))
                 Text(
-                    if (open) "交易中" else "已停盘",
+                    state.label,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Medium,
-                    color = if (open) GoldColors.Down else GoldColors.InkFaint
+                    color = when (state) {
+                        MarketState.OPEN -> GoldColors.Down
+                        MarketState.HOLIDAY -> GoldColors.AmberDeep
+                        else -> GoldColors.InkFaint
+                    }
                 )
             }
         }
