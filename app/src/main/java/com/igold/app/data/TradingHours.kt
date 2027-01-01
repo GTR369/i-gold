@@ -8,23 +8,34 @@ import java.util.Calendar
 data class TradingHours(
     val display: String,
     val week: Map<Int, List<Pair<Int, Int>>>,
+    val region: MarketRegion,
     val note: String = ""
 ) {
-    fun isOpen(cal: Calendar): Boolean {
+    fun isHoliday(cal: Calendar): Boolean = MarketCalendar.isHoliday(region, cal)
+
+    private fun inWindow(cal: Calendar): Boolean {
         val day = cal.get(Calendar.DAY_OF_WEEK)
         val minute = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
         val windows = week[day] ?: return false
         return windows.any { minute >= it.first && minute < it.second }
     }
 
-    /** 距离下一次开/收盘的说明文案 */
-    fun statusText(cal: Calendar): String = if (isOpen(cal)) "交易中" else "已停盘"
+    /** 节假日休市优先于时段判断 */
+    fun isOpen(cal: Calendar): Boolean = !isHoliday(cal) && inWindow(cal)
+
+    /** 徽标文案：休市 / 交易中 / 已停盘 */
+    fun statusText(cal: Calendar): String = when {
+        isHoliday(cal) -> "休市"
+        inWindow(cal) -> "交易中"
+        else -> "已停盘"
+    }
 
     /**
      * 当前（或下一场）交易的具体开盘 / 停盘时间，例如
      * 「今日 10:30 开盘 · 今日 11:30 停盘」「下一场：周一 09:00 开盘 · 10:15 停盘」
      */
     fun sessionText(cal: Calendar): String {
+        if (isHoliday(cal)) return "今日休市"
         val now = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
         val windows = mergedWindows(cal)
         if (windows.isEmpty()) return "长期休市"
@@ -102,6 +113,7 @@ data class TradingHours(
                 FRI to listOf(hm(0) to hm(6), hm(7) to hm(24)),
                 SAT to listOf(hm(0) to hm(6))
             ),
+            region = MarketRegion.INTERNATIONAL,
             note = "美盘夏令时提前 1 小时"
         )
 
@@ -113,6 +125,7 @@ data class TradingHours(
                 listOf(hm(21) to hm(24)),
                 listOf(hm(0) to hm(2, 30))
             ),
+            region = MarketRegion.DOMESTIC,
             note = "周一至周五，法定节假日休市"
         )
 
@@ -124,6 +137,7 @@ data class TradingHours(
                 listOf(hm(20) to hm(24)),
                 listOf(hm(0) to hm(2, 30))
             ),
+            region = MarketRegion.DOMESTIC,
             note = "周一至周五，法定节假日休市"
         )
 
@@ -135,6 +149,7 @@ data class TradingHours(
                 emptyList(),
                 emptyList()
             ),
+            region = MarketRegion.DOMESTIC,
             note = "周一至周五，法定节假日休市"
         )
 
@@ -148,6 +163,7 @@ data class TradingHours(
                 THU to listOf(hm(9, 30) to hm(23, 30)),
                 FRI to listOf(hm(9, 30) to hm(23, 30))
             ),
+            region = MarketRegion.DOMESTIC,
             note = "周末休市"
         )
 

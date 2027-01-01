@@ -1,5 +1,10 @@
 package com.igold.app.data
 
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
+
 /** 所有数据模型 */
 enum class Market(val label: String, val emoji: String) {
     SPOT("国际现货", "🌏"),
@@ -12,6 +17,11 @@ enum class PriceUnit(val label: String, val shortLabel: String) {
     USD_OZ("美元/盎司", "美元/盎司"),
     CNY_G("元/克", "元/克"),
     CNY_KG("元/千克", "元/千克")
+}
+
+/** 行情状态：交易中 / 已停盘 / 节假日休市 / 行情滞后 */
+enum class MarketState(val label: String) {
+    OPEN("交易中"), CLOSED("已停盘"), HOLIDAY("休市"), STALE("行情滞后")
 }
 
 /** 单条行情。原始单位：美元品种为 USD/盎司，国内品种为 元/克 */
@@ -35,6 +45,37 @@ data class Quote(
     val change: Double get() = if (prevClose > 0) price - prevClose else 0.0
     val changePct: Double get() = if (prevClose > 0) (price - prevClose) / prevClose * 100 else 0.0
     val isUp: Boolean get() = change >= 0
+
+    /** 行情时间对应的北京时间戳；取不到时间则返回 null */
+    fun quoteMillis(): Long? {
+        if (sourceDate.isBlank() || sourceTime.isBlank()) return null
+        val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
+        fmt.timeZone = TimeZone.getTimeZone("Asia/Shanghai")
+        return try {
+            fmt.parse("$sourceDate $sourceTime")?.time
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    /** 行情数据是否滞后：国际盘 30 分钟、国内盘 20 分钟未更新视为滞后 */
+    fun isStale(nowMillis: Long): Boolean {
+        val q = quoteMillis() ?: return false
+        val threshold = if (hours.region == MarketRegion.DOMESTIC) 20 * 60_000L else 30 * 60_000L
+        return nowMillis - q > threshold
+    }
+
+    /**
+     * 综合状态：节假日优先判休市；其次按行情是否滞后兜底；最后才看星期时段窗。
+     */
+    fun state(nowMillis: Long): MarketState {
+        val cal = Calendar.getInstance(TimeZone.getTimeZone("Asia/Shanghai")).apply {
+            timeInMillis = nowMillis
+        }
+        if (hours.isHoliday(cal)) return MarketState.HOLIDAY
+        if (isStale(nowMillis)) return MarketState.STALE
+        return if (hours.isOpen(cal)) MarketState.OPEN else MarketState.CLOSED
+    }
 }
 
 /** 一次抓取的完整快照 */
